@@ -1,0 +1,11 @@
+---
+import Base from "../layouts/Base.astro";
+import Home from "../components/Home.svelte";
+const posts = Object.values(
+  import.meta.glob("./blog/*.md", { eager: true }),
+).map((post) => post.url);
+---
+
+<Base title="RB-01">
+  <Home client:load {posts} />
+</Base>

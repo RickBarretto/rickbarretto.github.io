@@ -1,0 +1,52 @@
+---
+import Base from "./Base.astro";
+import Back from "phosphor-svelte/lib/ArrowLeftIcon";
+const { title } = Astro.props.frontmatter;
+---
+
+<Base {title}>
+  <main>
+    <a href="/os/?app=blog">
+      <Back /> Rick OS / Blog
+    </a>
+    <article>
+      <h1>{title}</h1>
+      <slot />
+    </article>
+  </main>
+</Base>
+<script>
+  import { remember } from "../components/session";
+  document.addEventListener("astro:page-load", () => {
+    if (location.pathname.startsWith("/blog/"))
+      remember({ route: location.pathname.replace(/\/$/, "") });
+  });
+</script>
+<style>
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  main {
+    height: 100dvh;
+    overflow-y: auto;
+    scrollbar-width: none;
+    padding: 6dvh 6vw;
+    max-width: 850px;
+    margin: auto;
+  }
+  article {
+    margin-top: 6dvh;
+    font: 430 1.3rem/1.65 var(--sans);
+  }
+  h1 {
+    font-size: clamp(40px, 6vw, 76px);
+    line-height: 1;
+    letter-spacing: -0.045em;
+  }
+  h1:after {
+    content: ".";
+    color: #eb5109;
+  }
+</style>

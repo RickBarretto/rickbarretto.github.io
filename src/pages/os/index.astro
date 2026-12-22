@@ -1,0 +1,11 @@
+---
+import Base from "../../layouts/Base.astro";
+import Desktop from "../../components/Desktop.svelte";
+const posts = Object.values(
+  import.meta.glob("../blog/*.md", { eager: true }),
+).map(({ url, frontmatter }) => ({ url, title: frontmatter.title }));
+---
+
+<Base title="Rick OS">
+  <Desktop client:load {posts} />
+</Base>
