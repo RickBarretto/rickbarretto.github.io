@@ -35,15 +35,12 @@
   import Power from "phosphor-svelte/lib/PowerIcon";
   import X from "phosphor-svelte/lib/XIcon";
   import Minus from "phosphor-svelte/lib/MinusIcon";
-  import Expand from "phosphor-svelte/lib/ArrowsOutIcon";
-  import Shrink from "phosphor-svelte/lib/ArrowsInIcon";
   import List from "phosphor-svelte/lib/ListIcon";
   import Grid from "phosphor-svelte/lib/SquaresFourIcon";
   import External from "phosphor-svelte/lib/ArrowUpRightIcon";
   import Right from "phosphor-svelte/lib/ArrowRightIcon";
   import Left from "phosphor-svelte/lib/ArrowLeftIcon";
   import Check from "phosphor-svelte/lib/CheckIcon";
-  import Calendar from "phosphor-svelte/lib/CalendarBlankIcon";
   const icons = { profile: User, work: Folder, blog: Notebook };
   const palette = { profile: "#a8cfad", work: "#ff7927", blog: "#f7d17c" };
   const menus = ["Rick OS", "File", "View", "Window"];
@@ -88,14 +85,8 @@
     }
     updateURL();
   }
-  function zoom(id) {
-    if (!id) return;
-    frames[id] = { x: 0, y: 0, full: !frames[id].full };
-    menu = "";
-  }
   function grab(e, id) {
-    if (e.target.closest("button") || frames[id].full || innerWidth < 760)
-      return;
+    if (e.target.closest("button") || innerWidth < 760) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     const box = e.currentTarget.parentElement.getBoundingClientRect();
     drag = {
@@ -175,8 +166,7 @@
             Number.isFinite(frame.x) &&
             Number.isFinite(frame.y)
           )
-            frames[id] = frame;
-          else frames[id].full = !!frame.full;
+            frames[id] = { x: frame.x, y: frame.y };
         }
       }
     }
@@ -227,6 +217,12 @@
               <button onclick={() => open("profile")}><User />About Rick</button
               >
               <a href={resume.url}><GitHub />GitHub <External /></a>
+              <div class="compact-menus">
+                {#each menus.slice(1) as item}
+                  <button onclick={() => (menu = item)}>{item} <Right /></button
+                  >
+                {/each}
+              </div>
               <a href="/"><Power />Shut down</a>
             {:else if name === "File"}
               {#each Object.entries(apps) as [id, label]}
@@ -268,11 +264,6 @@
               <button disabled={!active} onclick={() => hide(active, true)}
                 ><Minus />Minimize</button
               >
-              <button disabled={!active} onclick={() => zoom(active)}
-                ><Expand />{frames[active]?.full
-                  ? "Restore"
-                  : "Maximize"}</button
-              >
               <button onclick={reset}>Arrange windows</button>
               {#each [...stack, ...minimized] as id}
                 <button onclick={() => open(id)}
@@ -290,7 +281,7 @@
         class="toggle"
         aria-expanded={menu === "date"}
         onclick={() => (menu = menu === "date" ? "" : "date")}
-        ><Calendar /><time>{time}</time></button
+        ><time>{time}</time></button
       >
       {#if menu === "date"}<div class="options date">{date}</div>{/if}
     </div>
@@ -299,7 +290,7 @@
     {#each stack as id, index (id)}
       {@const frame = frames[id]}
       <section
-        class={[id, { full: frame.full, active: id === active }]}
+        class={[id, { active: id === active }]}
         aria-label={apps[id]}
         style:z-index={index + 1}
         style:--x={frame.x + "px"}
@@ -314,9 +305,6 @@
         <div
           role="group"
           class="bar"
-          ondblclick={(e) => {
-            if (!e.target.closest("button")) zoom(id);
-          }}
           onpointerdown={(e) => grab(e, id)}
           onpointermove={move}
           onlostpointercapture={() => (drag = null)}
@@ -328,11 +316,6 @@
             aria-label="Minimize"
             title="Minimize"
             onclick={() => hide(id, true)}><Minus weight="bold" /></button
-          >
-          <button
-            aria-label={frame.full ? "Restore" : "Maximize"}
-            onclick={() => zoom(id)}
-            >{#if frame.full}<Shrink />{:else}<Expand />{/if}</button
           >
           <button
             aria-label="Close window"
@@ -407,9 +390,6 @@
     <a href={resume.url} aria-label="GitHub" style:--color="#dfd6c8"
       ><GitHub weight="fill" /><span>GitHub</span></a
     >
-    <a href="/" aria-label="Home" style:--color="#ff7030"
-      ><Power weight="bold" /><span>Home</span></a
-    >
   </nav>
 </main>
 
@@ -448,23 +428,25 @@
     padding: 0 2%;
     border-bottom: 2px solid;
     z-index: 10;
-    font-size: clamp(15px, 1.4vw, 23px);
+    font-size: clamp(14px, 1.06vw, 18px);
   }
   .menu {
     position: relative;
   }
   .clock {
-    margin-left: auto;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
   }
   .toggle {
-    padding: 0.72em 0.9em;
+    padding: 0.52em 0.74em;
     gap: 0.6em;
   }
   .toggle img {
-    width: 2em;
+    width: 1.8em;
   }
   strong {
-    font: 750 1.18em var(--sans);
+    font: 700 1.1em var(--sans);
   }
   .toggle:hover,
   .toggle[aria-expanded="true"],
@@ -501,8 +483,9 @@
     cursor: default;
   }
   .date {
-    right: 0;
-    padding: 1em;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 0.8em 1em;
   }
   .area {
     position: relative;
@@ -514,9 +497,9 @@
     top: 50%;
     left: 41%;
     translate: -50% -50%;
-    width: min(70vw, 106dvh, 1100px);
-    border: 3px solid;
-    border-radius: 10px;
+    width: min(58vw, 89dvh, 920px);
+    border: 2px solid;
+    border-radius: 7px;
     box-shadow: 0 12px 45px #0008;
     overflow: clip;
     transform: translate(var(--x), var(--y));
@@ -528,18 +511,10 @@
   section.profile,
   section.blog {
     left: 55%;
-    width: min(64vw, 760px);
+    width: min(53vw, 645px);
   }
   section.blog {
     left: 48%;
-  }
-  section.full {
-    left: 50%;
-    width: 100%;
-    height: 100%;
-  }
-  .full .bar {
-    cursor: default;
   }
   section:not(.active) .bar {
     background: #bfb6a7;
@@ -557,9 +532,9 @@
     cursor: move;
     touch-action: none;
     border-bottom: 2px solid;
-    padding: 7px;
+    padding: 4px;
     user-select: none;
-    gap: 7px;
+    gap: 5px;
   }
   .bar:before,
   .bar:after {
@@ -568,7 +543,7 @@
       currentColor 0 1px,
       transparent 1px 4px
     );
-    height: 26px;
+    height: 21px;
     width: 1em;
   }
   .bar:after {
@@ -576,15 +551,15 @@
   }
   h1 {
     margin: 0 0.3em;
-    font-size: clamp(17px, 1.9vw, 32px);
+    font-size: clamp(16px, 1.28vw, 22px);
   }
   .bar button {
     order: 1;
     justify-content: center;
     border: 2px solid;
-    font-size: 21px;
-    width: 32px;
-    height: 32px;
+    font-size: 17px;
+    width: 25px;
+    height: 25px;
   }
   .bar button:hover {
     background: #ff782b;
@@ -598,16 +573,12 @@
   .files {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    padding: min(5%, 5dvh) 5%;
+    padding: min(4.5%, 4dvh) 5%;
     gap: 5%;
     align-items: center;
   }
-  .full .files {
-    width: min(100%, 103dvh);
-    margin: auto;
-  }
   .files button {
-    font-size: clamp(15px, 1.8vw, 28px);
+    font-size: clamp(15px, 1.35vw, 23px);
   }
   .files.list {
     display: flex;
@@ -684,17 +655,18 @@
     box-shadow: inset 1px 1px 3px #0004;
   }
   footer {
-    padding: 0.45em 1em;
+    font-size: clamp(13px, 1vw, 16px);
+    padding: 0.27em 0.75em;
     border-top: 2px solid;
     justify-content: space-between;
   }
   footer button {
-    font-size: 1.45em;
+    font-size: 1.32em;
     padding: 0.1em;
   }
   article {
     padding: 5%;
-    font-size: clamp(17px, 1.6vw, 27px);
+    font-size: clamp(16px, 1.32vw, 22px);
   }
   article p {
     font: 450 1.1em/1.5 var(--sans);
@@ -720,8 +692,8 @@
     justify-self: center;
     gap: 0.32em;
     padding: 0.18em 0.24em 0.28em;
-    font-size: clamp(38px, min(5vw, 8dvh), 80px);
-    margin: 0 0 3dvh;
+    font-size: clamp(36px, min(3.7vw, 5.9dvh), 58px);
+    margin: 0 0 2.4dvh;
     background: linear-gradient(#fff7edec, #dbcab6e8);
     border: 1px solid #fff;
     border-radius: 0.36em;
@@ -787,21 +759,53 @@
   .dock :is(button, a):active {
     transform: translateY(0.06em);
   }
+  .compact-menus {
+    display: none;
+  }
   @media (max-width: 759px) {
+    .compact-menus {
+      display: block;
+    }
+    .menu:not(:first-child):not(.clock) > .toggle {
+      display: none;
+    }
+    .clock {
+      transform: none;
+      left: 0;
+      right: 0;
+      pointer-events: none;
+    }
+    .clock button {
+      margin: auto;
+      pointer-events: auto;
+    }
+    .clock .date {
+      transform: none;
+      pointer-events: auto;
+      text-align: center;
+      left: 2%;
+    }
     header {
-      font-size: clamp(12px, 3.5vw, 16px);
+      height: 38px;
+    }
+    .bar button {
+      width: 28px;
+      height: 28px;
+    }
+
+    header {
+      font-size: 14px;
       padding: 0 1vw;
     }
-    strong,
-    .clock :global(svg) {
+    strong {
       display: none;
     }
     .toggle {
-      padding: 1.15em 0.6em;
+      padding: 0.62em 0.8em;
     }
     .options {
       position: fixed;
-      top: 3.5em;
+      top: 38px;
       left: 2%;
       right: 2%;
       font-size: 16px;
@@ -813,7 +817,7 @@
     section.profile,
     section.blog {
       left: 50%;
-      width: 96%;
+      width: 91%;
       transform: none;
     }
     .bar {
@@ -824,16 +828,16 @@
       display: none;
     }
     h1 {
-      font-size: clamp(15px, 4.5vw, 20px);
+      font-size: 16px;
     }
     .files {
-      padding: 10% 4%;
+      padding: 7% 4%;
     }
     .disk span {
       font-size: 12px;
     }
     .dock {
-      font-size: min(11.7vw, 6.6dvh);
+      font-size: clamp(36px, 9.8vw, 44px);
     }
   }
   @media (max-height: 540px) and (orientation: landscape) {
@@ -844,10 +848,7 @@
       padding: 0.45em 0.8em;
     }
     section.work {
-      width: min(75vw, 119dvh);
-    }
-    section.full {
-      width: 100%;
+      width: min(66vw, 103dvh);
     }
     .bar {
       padding: 3px;
@@ -871,7 +872,7 @@
       font-size: 15px;
     }
     .dock {
-      font-size: 9dvh;
+      font-size: clamp(30px, 8dvh, 38px);
     }
   }
 </style>
